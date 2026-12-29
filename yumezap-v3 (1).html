@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>YumeZap</title>
+  <style>
+    :root {
+      --header-bg: #1f2c34;
+      --chat-bg: #0b141a;
+      --msg-out: #005c4b;
+      --msg-in: #202c33;
+      --text-main: #e9edef;
+      --text-muted: #8696a0;
+      --accent: #00a884;
+      --pink-accent: #ff7eb3;
+      --danger: #ea4335;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #000;
+      color: var(--text-main);
+      height: 100dvh;
+      display: flex;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      background: var(--chat-bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* NOTIFICAÇÃO FLUTUANTE ESTILO BANNER DO CELULAR */
+    #in-app-notif {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      background: rgba(32, 44, 51, 0.96);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid var(--pink-accent);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 100;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+      transform: translateY(-130%);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    #in-app-notif.show {
+      transform: translateY(0);
+    }
+
+    .notif-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #2a3942;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1.5px solid var(--pink-accent);
+    }
+
+    .notif-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .notif-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .notif-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      margin-bottom: 2px;
+    }
+
+    .notif-title {
+      font-weight: 700;
+      color: var(--pink-accent);
+    }
+
+    .notif-app {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .notif-text {
+      font-size: 0.86rem;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--chat-bg);
+    }
+
+    .screen.hidden {
+      display: none !important;
+    }
+
+    .header {
+      background: var(--header-bg);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+      z-index: 10;
+    }
+
+    .header-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+      flex: 1;
+    }
+
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--msg-in);
+      padding: 16px;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--pink-accent);
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: -4px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid #2a3942;
+      background: #111b21;
+      color: var(--text-main);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 68px;
+    }
+
+    button {
+      background: var(--accent);
+      color: #0b141a;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    button.small-btn {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      background: #2a3942;
+      color: var(--text-main);
+    }
+
+    button.pink-btn {
+      background: var(--pink-accent);
+      color: #111b21;
+    }
+
+    button.danger-btn {
+      background: var(--danger);
+      color: #fff;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+    }
+
+    /* BARRA DE PERMISSÃO DE NOTIFICAÇÃO */
+    #notif-banner-bar {
+      background: #182229;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid #2a3942;
+      font-size: 0.8rem;
+    }
+
+    /* LISTA DE CONTATOS */
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      border-bottom: 1px solid #1f2c34;
+      cursor: pointer;
+    }
+
+    .contact-item:active {
+      background: #1f2c34;
+    }
+
+    .avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: #2a3942;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      flex-shrink: 0;
+      overflow: hidden;
+      border: 2px solid var(--pink-accent);
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .contact-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .contact-top {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .contact-name {
+      font-weight: 700;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .unread-badge {
+      background: var(--accent);
+      color: #0b141a;
+      font-size: 0.72rem;
+      font-weight: 800;
+      min-width: 20px;
+      height: 20px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6px;
+    }
+
+    .contact-time {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .contact-preview {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* SELETOR DE FOTO DE PERFIL NO EDITOR */
+    .avatar-picker-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #111b21;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #2a3942;
+    }
+
+    .avatar-preview-lg {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #2a3942;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 2.5px solid var(--pink-accent);
+    }
+
+    .avatar-preview-lg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* CHAT */
+    .chat-header-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .chat-status {
+      font-size: 0.76rem;
+      color: var(--accent);
+    }
+
+    #messages-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background-image: radial-gradient(#1f2c34 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .msg-bubble {
+      max-width: 82%;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 0.94rem;
+      line-height: 1.4;
+      position: relative;
+      word-wrap: break-word;
+    }
+
+    .msg-in {
+      align-self: flex-start;
+      background: var(--msg-in);
+      border-top-left-radius: 2px;
+    }
+
+    .msg-out {
+      align-self: flex-end;
+      background: var(--msg-out);
+      border-top-right-radius: 2px;
+    }
+
+    .msg-tag {
+      font-size: 0.68rem;
+      color: var(--pink-accent);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .msg-meta {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.68rem;
+      color: rgba(233, 237, 239, 0.65);
+      margin-top: 4px;
+    }
+
+    #chat-input-bar {
+      background: var(--header-bg);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #msg-input {
+      flex: 1;
+      border-radius: 22px;
+      padding: 10px 16px;
+      background: #2a3942;
+      border: none;
+    }
+
+    #send-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+
+    .rule-item {
+      background: #111b21;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #2a3942;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .battery-pill {
+      font-size: 0.72rem;
+      background: #2a3942;
+      padding: 3px 8px;
+      border-radius: 10px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- BANNER DE NOTIFICAÇÃO FLUTUANTE -->
+  <div id="in-app-notif" onclick="handleNotifClick()">
+    <div class="notif-avatar" id="notif-avatar">💖</div>
+    <div class="notif-body">
+      <div class="notif-top">
+        <span class="notif-title" id="notif-sender">Personagem</span>
+        <span class="notif-app">YumeZap • agora</span>
+      </div>
+      <div class="notif-text" id="notif-msg">Nova mensagem...</div>
+    </div>
+  </div>
+
+  <!-- 1. TELA INICIAL / CONTATOS -->
+  <div id="home-screen" class="screen">
+    <div class="header">
+      <span class="header-title">YumeZap 💖</span>
+      <span id="battery-indicator" class="battery-pill">🔋 --%</span>
+      <button class="small-btn pink-btn" onclick="openCharEditor(null)">+ Novo</button>
+      <button class="small-btn" onclick="openSettings()">⚙️ API / Config</button>
+    </div>
+
+    <!-- AVISO PARA ATIVAR NOTIFICAÇÕES DO CELULAR -->
+    <div id="notif-banner-bar">
+      <span>🔔 Ative as notificações para receber mensagens na barra do celular!</span>
+      <button class="small-btn pink-btn" onclick="requestSystemNotifications()">Ativar</button>
+    </div>
+
+    <div id="contacts-list" style="flex:1; overflow-y:auto;"></div>
+  </div>
+
+  <!-- 2. CONFIGURAÇÕES GERAIS (API + MODO OFFLINE + SOM) -->
+  <div id="settings-screen" class="screen hidden">
+    <div class="header">
+      <button class="small-btn" onclick="showScreen('home-screen')">⬅</button>
+      <span class="header-title">Configurações & API</span>
+    </div>
+    <div class="scroll-area">
+      <div class="card">
+        <div class="card-title">Seu Perfil</div>
+        <label>Seu Nome / Apelido:</label>
+        <input type="text" id="cfg-username" placeholder="Ex: Meu Amor">
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔑 Chave API (Google Gemini) & Modo</div>
+        <label>Chave API do Google AI Studio (opcional):</label>
+        <input type="password" id="cfg-apikey" placeholder="Cole sua chave AIzaSy... aqui">
+
+        <label>Modo de Funcionamento:</label>
+        <select id="cfg-mode">
+          <option value="offline">100% Offline (Só mensagens personalizadas, sem API)</option>
+          <option value="hybrid">Híbrido (Notificações personalizadas + IA no chat)</option>
+          <option value="ai">100% IA (Respostas geradas pela API)</option>
+        </select>
+        <p style="font-size:0.75rem; color:var(--text-muted);">Se você colar uma chave API acima, o modo Híbrido ou IA usará a inteligência artificial para conversar com você.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔔 Notificações & Som</div>
+        <label>Som ao receber mensagem:</label>
+        <select id="cfg-sound">
+          <option value="on">Ativado (Toque suave)</option>
+          <option value="off">Silencioso</option>
+        </select>
+        <button class="small-btn" onclick="requestSystemNotifications()">Pedir Permissão de Notificação do Celular</button>
+        <button class="small-btn pink-btn" onclick="testSystemNotification()">🔔 Testar Notificação Agora</button>
+      </div>
+
+      <button onclick="saveSettings()">Salvar Configurações</button>
+    </div>
+  </div>
+
+  <!-- 3. EDITOR DE PERSONAGEM (FOTO DE PERFIL + GATILHOS) -->
+  <div id="editor-screen" class="screen hidden">
+    <div class="header">
+      <button class="small-btn" onclick="showScreen('home-screen')">⬅</button>
+      <span class="header-title" id="editor-title">Editar Personagem</span>
+      <button class="danger-btn" id="delete-char-btn" onclick="deleteCurrentChar()">Excluir</button>
+    </div>
+
+    <div class="scroll-area">
+      <div class="card">
+        <div class="card-title">📷 Foto de Perfil e Nome</div>
+
+        <div class="avatar-picker-box">
+          <div class="avatar-preview-lg" id="ed-avatar-preview">💖</div>
+          <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+            <input type="file" id="ed-avatar-file" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)">
+            <button class="small-btn pink-btn" onclick="document.getElementById('ed-avatar-file').click()">📁 Escolher Foto da Galeria</button>
+            <input type="text" id="ed-avatar-text" placeholder="Ou cole link/emoji (ex: 🖤)" oninput="updateAvatarPreviewFromText()">
+          </div>
+        </div>
+
+        <label>Nome do Personagem:</label>
+        <input type="text" id="ed-name" placeholder="Ex: Kaito">
+
+        <label>Personalidade (usada se o Modo IA / Híbrido estiver ativo):</label>
+        <textarea id="ed-personality" placeholder="Descreva como ele age e fala com você..."></textarea>
+      </div>
+
+      <!-- GATILHOS DE HORÁRIO -->
+      <div class="card">
+        <div class="card-title">⏰ Notificações por Horário Específico</div>
+        <div id="ed-schedules-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+        <div class="row">
+          <input type="time" id="new-sched-time" style="width:115px;">
+          <input type="text" id="new-sched-msg" placeholder="Mensagem da notificação...">
+        </div>
+        <button class="small-btn" onclick="addScheduleRule()">+ Adicionar Horário</button>
+      </div>
+
+      <!-- GATILHOS DE EVENTOS DO CELULAR -->
+      <div class="card">
+        <div class="card-title">📱 Notificações por Eventos do Celular</div>
+
+        <label>🔋 Bateria Fraca (abaixo de 20%):</label>
+        <input type="text" id="ed-trig-battery-low" placeholder="Ex: Amor, coloca esse celular pra carregar agora!">
+
+        <label>⚡ Conectou o Carregador:</label>
+        <input type="text" id="ed-trig-charging" placeholder="Ex: Isso, deixa carregando um pouco agora.">
+
+        <label>📲 Quando você abrir o App / voltar pra tela:</label>
+        <input type="text" id="ed-trig-app-open" placeholder="Ex: Tava com saudade, finalmente veio falar comigo!">
+
+        <label>💬 Respostas Automáticas Offline (separadas por |):</label>
+        <textarea id="ed-offline-replies" placeholder="Ex: Hum, entendi amor | Sério isso? Me conta mais! | Tava pensando em você agora."></textarea>
+      </div>
+
+      <button onclick="saveCharacter()">Salvar Personagem</button>
+    </div>
+  </div>
+
+  <!-- 4. TELA DE CONVERSA (CHAT) -->
+  <div id="chat-screen" class="screen hidden">
+    <div class="header">
+      <button class="small-btn" onclick="closeChat()">⬅</button>
+      <div class="avatar" id="chat-avatar" style="width:40px; height:40px; font-size:1.2rem;"></div>
+      <div class="chat-header-info">
+        <div class="contact-name" id="chat-name">Personagem</div>
+        <div class="chat-status" id="chat-status">online</div>
+      </div>
+      <button class="small-btn" onclick="openCharEditor(activeCharId)" title="Editar perfil e mensagens">✏️ Perfil</button>
+      <button class="small-btn pink-btn" onclick="openTestMenu()" title="Testar notificações">🔔 Testar</button>
+    </div>
+
+    <!-- BARRA DE TESTE RÁPIDO -->
+    <div id="test-bar" class="hidden" style="background:#182229; padding:8px 12px; display:flex; flex-wrap:wrap; gap:6px; border-bottom:1px solid #2a3942;">
+      <button class="small-btn" onclick="fireTrigger(activeCharId, 'app_open', '📲 Abriu o App', true)">📲 Notif. Abrir App</button>
+      <button class="small-btn" onclick="fireTrigger(activeCharId, 'battery_low', '🔋 Bateria Fraca', true)">🔋 Notif. Bateria 15%</button>
+      <button class="small-btn" onclick="fireTrigger(activeCharId, 'charging', '⚡ Carregando', true)">⚡ Notif. Carregador</button>
+      <button class="small-btn" onclick="testRandomSchedule()">⏰ Notif. Horário</button>
+    </div>
+
+    <div id="messages-container"></div>
+
+    <div id="chat-input-bar">
+      <input type="text" id="msg-input" placeholder="Mensagem" onkeypress="if(event.key==='Enter') handleSend()">
+      <button id="send-btn" onclick="handleSend()">➤</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const DEFAULT_CHARACTERS = [
+    {
+      id: "char_1",
+      name: "Kaito",
+      avatar: "🖤",
+      personality: "Você é Kaito, namorado protetor, meio tsundere, carinhoso no fundo mas finge ser durão. Escreva mensagens curtas como no WhatsApp.",
+      schedules: [
+        { time: "08:00", text: "Bom dia. Já acordou ou ainda tá enrolando na cama?" },
+        { time: "14:30", text: "Ei, não esquece de beber água e comer direito hoje." },
+        { time: "22:30", text: "Vai dormir logo, não fica até tarde mexendo no celular. Boa noite ❤️" }
+      ],
+      triggers: {
+        battery_low: "Ei! Seu celular tá quase descarregando, coloca na tomada antes que apague!",
+        charging: "Finalmente colocou pra carregar né? Deixa ele quieto aí um pouco.",
+        app_open: "Olha quem resolveu aparecer... tava fazendo o quê?"
+      },
+      offlineReplies: [
+        "Hum... entendi. Me conta mais sobre isso.",
+        "Sério? Você sempre me surpreende.",
+        "Tava pensando em você agora mesmo.",
+        "Para de ser fofa assim que eu fico sem reação...",
+        "Tô ocupado agora, mas pra você eu sempre arrumo tempo."
+      ]
+    },
+    {
+      id: "char_2",
+      name: "Haru",
+      avatar: "🌸",
+      personality: "Você é Haru, namorado doce, animado, fofo e carinhoso. Mande mensagens curtas com emojis no WhatsApp.",
+      schedules: [
+        { time: "09:00", text: "Bom diaaa meu amor!! 🌸 Espero que seu dia seja incrível!" },
+        { time: "18:00", text: "Cheguei! Tava morrendo de saudade de falar com você 💕" }
+      ],
+      triggers: {
+        battery_low: "Amorzinho, sua bateria tá acabando!! Corre pra colocar no carregador 🥺🔋",
+        charging: "Ebaaa, carregando! Não quero ficar sem falar com você 💖",
+        app_open: "Você voltou!! Meu dia ficou 100% melhor agora ✨"
+      },
+      offlineReplies: [
+        "Awnnn você é a pessoa mais incrível do mundo!! 💖",
+        "Queria tá aí pertinho de você agora 🥺",
+        "Hehe adorei isso! Continua me contando!",
+        "Você sempre sabe como me deixar feliz 🌸"
+      ]
+    }
+  ];
+
+  let settings = {
+    userName: "Meu Amor",
+    mode: "offline",
+    apiKey: "",
+    sound: "on"
+  };
+
+  let characters = [];
+  let chatsData = {};
+  let unreadCounts = {};
+  let activeCharId = null;
+  let editingCharId = null;
+  let currentEditingAvatar = "💖";
+  let tempSchedules = [];
+  let lastNotifCharId = null;
+  let notifTimeout = null;
+
+  window.onload = () => {
+    const savedSettings = localStorage.getItem("yume_v3_settings");
+    if (savedSettings) settings = JSON.parse(savedSettings);
+
+    const savedChars = localStorage.getItem("yume_v3_chars");
+    characters = savedChars ? JSON.parse(savedChars) : DEFAULT_CHARACTERS;
+
+    const savedChats = localStorage.getItem("yume_v3_chats");
+    if (savedChats) chatsData = JSON.parse(savedChats);
+
+    const savedUnread = localStorage.getItem("yume_v3_unread");
+    if (savedUnread) unreadCounts = JSON.parse(savedUnread);
+
+    updateNotifBannerVisibility();
+    renderContacts();
+    initBatteryMonitor();
+    startClockChecker();
+
+    setTimeout(() => {
+      characters.forEach(c => {
+        if (c.triggers && c.triggers.app_open) {
+          fireTrigger(c.id, "app_open", "📲 Abriu o App", false);
+        }
+      });
+    }, 1500);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        checkSchedules();
+        characters.forEach(c => {
+          if (c.triggers && c.triggers.app_open) {
+            fireTrigger(c.id, "app_open", "📲 Voltou ao App", false);
+          }
+        });
+      }
+    });
+  };
+
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.add("hidden"));
+    document.getElementById(id).classList.remove("hidden");
+  }
+
+  function getCurrentTimeStr() {
+    return new Date().toTimeString().slice(0, 5);
+  }
+
+  function getTodayDateStr() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function isImageAvatar(val) {
+    return val && (val.startsWith("data:image") || val.startsWith("http") || val.includes("."));
+  }
+
+  function renderAvatarHtml(val) {
+    return isImageAvatar(val) ? `<img src="${val}">` : (val || "💖");
+  }
+
+  // =========================================================================
+  // SISTEMA DE NOTIFICAÇÕES (BANNER INTERNO + NOTIFICAÇÃO DO CELULAR + SOM)
+  // =========================================================================
+  function updateNotifBannerVisibility() {
+    const bar = document.getElementById("notif-banner-bar");
+    if (!("Notification" in window) || Notification.permission === "granted") {
+      bar.style.display = "none";
+    } else {
+      bar.style.display = "flex";
+    }
+  }
+
+  function requestSystemNotifications() {
+    if (!("Notification" in window)) {
+      alert("Este navegador não suporta notificações do sistema, mas as notificações flutuantes dentro do app funcionarão normalmente!");
+      return;
+    }
+    Notification.requestPermission().then(perm => {
+      updateNotifBannerVisibility();
+      if (perm === "granted") {
+        showNotification(characters[0] || { id: null, name: "YumeZap", avatar: "💖" }, "Notificações ativadas com sucesso!");
+      }
+    });
+  }
+
+  function testSystemNotification() {
+    const char = characters[0] || { id: null, name: "Kaito", avatar: "🖤" };
+    showNotification(char, "Ei! Essa é uma notificação de teste do seu yumeshipp 💖");
+  }
+
+  function playNotifSound() {
+    if (settings.sound === "off") return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.25);
+    } catch (e) {}
+  }
+
+  function showNotification(char, text) {
+    playNotifSound();
+
+    // 1. Banner flutuante no topo do app
+    lastNotifCharId = char.id;
+    document.getElementById("notif-avatar").innerHTML = renderAvatarHtml(char.avatar);
+    document.getElementById("notif-sender").innerText = char.name;
+    document.getElementById("notif-msg").innerText = text;
+
+    const banner = document.getElementById("in-app-notif");
+    banner.classList.add("show");
+    clearTimeout(notifTimeout);
+    notifTimeout = setTimeout(() => {
+      banner.classList.remove("show");
+    }, 4500);
+
+    // 2. Notificação nativa do sistema Android/Navegador
+    if ("Notification" in window && Notification.permission === "granted") {
+      try {
+        const n = new Notification(char.name, {
+          body: text,
+          icon: isImageAvatar(char.avatar) ? char.avatar : undefined
+        });
+        n.onclick = () => {
+          window.focus();
+          if (char.id) openChat(char.id);
+        };
+      } catch (e) {}
+    }
+  }
+
+  function handleNotifClick() {
+    document.getElementById("in-app-notif").classList.remove("show");
+    if (lastNotifCharId) {
+      openChat(lastNotifCharId);
+    }
+  }
+
+  // =========================================================================
+  // CONFIGURAÇÕES GERAIS & API
+  // =========================================================================
+  function openSettings() {
+    document.getElementById("cfg-username").value = settings.userName;
+    document.getElementById("cfg-apikey").value = settings.apiKey;
+    document.getElementById("cfg-mode").value = settings.mode;
+    document.getElementById("cfg-sound").value = settings.sound || "on";
+    showScreen("settings-screen");
+  }
+
+  function saveSettings() {
+    settings.userName = document.getElementById("cfg-username").value.trim() || "Meu Amor";
+    settings.apiKey = document.getElementById("cfg-apikey").value.trim();
+    settings.mode = document.getElementById("cfg-mode").value;
+    settings.sound = document.getElementById("cfg-sound").value;
+
+    // Se o usuário colou uma chave API mas esqueceu de mudar o seletor, ativa modo híbrido automaticamente
+    if (settings.apiKey && settings.mode === "offline") {
+      settings.mode = "hybrid";
+    }
+
+    localStorage.setItem("yume_v3_settings", JSON.stringify(settings));
+    renderContacts();
+    showScreen("home-screen");
+  }
+
+  // =========================================================================
+  // CONTATOS E EDITOR DE PERSONAGENS (COM UPLOAD DE FOTO)
+  // =========================================================================
+  function renderContacts() {
+    const list = document.getElementById("contacts-list");
+    list.innerHTML = "";
+
+    characters.forEach(char => {
+      const history = chatsData[char.id] || [];
+      const lastMsg = history[history.length - 1];
+      const preview = lastMsg ? lastMsg.text : "Toque para conversar...";
+      const time = lastMsg ? lastMsg.time : "";
+      const unread = unreadCounts[char.id] || 0;
+
+      const item = document.createElement("div");
+      item.className = "contact-item";
+      item.onclick = () => openChat(char.id);
+
+      const badgeHtml = unread > 0 ? `<span class="unread-badge">${unread}</span>` : "";
+
+      item.innerHTML = `
+        <div class="avatar">${renderAvatarHtml(char.avatar)}</div>
+        <div class="contact-info">
+          <div class="contact-top">
+            <span class="contact-name">${char.name}</span>
+            <span class="contact-time" style="${unread > 0 ? 'color:var(--accent); font-weight:700;' : ''}">${time}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div class="contact-preview">${preview}</div>
+            ${badgeHtml}
+          </div>
+        </div>
+      `;
+      list.appendChild(item);
+    });
+  }
+
+  function handleAvatarUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    // Redimensiona a imagem para caber perfeitamente no armazenamento local do celular
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement("canvas");
+        const size = 200;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        currentEditingAvatar = canvas.toDataURL("image/jpeg", 0.85);
+        document.getElementById("ed-avatar-preview").innerHTML = renderAvatarHtml(currentEditingAvatar);
+        document.getElementById("ed-avatar-text").value = "";
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function updateAvatarPreviewFromText() {
+    const val = document.getElementById("ed-avatar-text").value.trim();
+    if (val) {
+      currentEditingAvatar = val;
+      document.getElementById("ed-avatar-preview").innerHTML = renderAvatarHtml(val);
+    }
+  }
+
+  function openCharEditor(charId) {
+    editingCharId = charId;
+    const isNew = !charId;
+    document.getElementById("editor-title").innerText = isNew ? "Novo Personagem" : "Editar Perfil";
+    document.getElementById("delete-char-btn").style.display = isNew ? "none" : "inline-block";
+
+    if (isNew) {
+      currentEditingAvatar = "💖";
+      document.getElementById("ed-avatar-preview").innerHTML = "💖";
+      document.getElementById("ed-avatar-text").value = "";
+      document.getElementById("ed-name").value = "";
+      document.getElementById("ed-personality").value = "";
+      document.getElementById("ed-trig-battery-low").value = "";
+      document.getElementById("ed-trig-charging").value = "";
+      document.getElementById("ed-trig-app-open").value = "";
+      document.getElementById("ed-offline-replies").value = "Oi amor! | Tava pensando em você agora. | Me conta mais sobre isso!";
+      tempSchedules = [];
+    } else {
+      const char = characters.find(c => c.id === charId);
+      currentEditingAvatar = char.avatar || "💖";
+      document.getElementById("ed-avatar-preview").innerHTML = renderAvatarHtml(currentEditingAvatar);
+      document.getElementById("ed-avatar-text").value = isImageAvatar(currentEditingAvatar) && currentEditingAvatar.startsWith("data:") ? "" : currentEditingAvatar;
+      document.getElementById("ed-name").value = char.name;
+      document.getElementById("ed-personality").value = char.personality || "";
+      document.getElementById("ed-trig-battery-low").value = (char.triggers && char.triggers.battery_low) || "";
+      document.getElementById("ed-trig-charging").value = (char.triggers && char.triggers.charging) || "";
+      document.getElementById("ed-trig-app-open").value = (char.triggers && char.triggers.app_open) || "";
+      document.getElementById("ed-offline-replies").value = (char.offlineReplies || []).join(" | ");
+      tempSchedules = JSON.parse(JSON.stringify(char.schedules || []));
+    }
+
+    renderEditorSchedules();
+    showScreen("editor-screen");
+  }
+
+  function renderEditorSchedules() {
+    const container = document.getElementById("ed-schedules-list");
+    container.innerHTML = "";
+    tempSchedules.forEach((s, idx) => {
+      const div = document.createElement("div");
+      div.className = "rule-item";
+      div.innerHTML = `
+        <span><strong>${s.time}</strong> — ${s.text}</span>
+        <button class="danger-btn" onclick="removeScheduleRule(${idx})">X</button>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function addScheduleRule() {
+    const time = document.getElementById("new-sched-time").value;
+    const text = document.getElementById("new-sched-msg").value.trim();
+    if (!time || !text) return alert("Escolha o horário e escreva a mensagem!");
+
+    tempSchedules.push({ time, text });
+    document.getElementById("new-sched-msg").value = "";
+    renderEditorSchedules();
+  }
+
+  function removeScheduleRule(idx) {
+    tempSchedules.splice(idx, 1);
+    renderEditorSchedules();
+  }
+
+  function saveCharacter() {
+    const name = document.getElementById("ed-name").value.trim();
+    if (!name) return alert("Coloque o nome do personagem!");
+
+    const repliesRaw = document.getElementById("ed-offline-replies").value;
+    const offlineReplies = repliesRaw.split("|").map(r => r.trim()).filter(Boolean);
+
+    const charObj = {
+      id: editingCharId || "char_" + Date.now(),
+      name: name,
+      avatar: currentEditingAvatar || "💖",
+      personality: document.getElementById("ed-personality").value.trim(),
+      schedules: tempSchedules,
+      triggers: {
+        battery_low: document.getElementById("ed-trig-battery-low").value.trim(),
+        charging: document.getElementById("ed-trig-charging").value.trim(),
+        app_open: document.getElementById("ed-trig-app-open").value.trim()
+      },
+      offlineReplies: offlineReplies.length ? offlineReplies : ["Oi amor! ❤️"]
+    };
+
+    if (editingCharId) {
+      const index = characters.findIndex(c => c.id === editingCharId);
+      characters[index] = charObj;
+    } else {
+      characters.push(charObj);
+    }
+
+    localStorage.setItem("yume_v3_chars", JSON.stringify(characters));
+    renderContacts();
+    if (activeCharId === charObj.id) {
+      openChat(charObj.id);
+    } else {
+      showScreen("home-screen");
+    }
+  }
+
+  function deleteCurrentChar() {
+    if (!editingCharId) return;
+    if (confirm("Tem certeza que deseja apagar este personagem?")) {
+      characters = characters.filter(c => c.id !== editingCharId);
+      localStorage.setItem("yume_v3_chars", JSON.stringify(characters));
+      activeCharId = null;
+      renderContacts();
+      showScreen("home-screen");
+    }
+  }
+
+  // =========================================================================
+  // CHAT E MENSAGENS
+  // =========================================================================
+  function openChat(charId) {
+    activeCharId = charId;
+    unreadCounts[charId] = 0;
+    localStorage.setItem("yume_v3_unread", JSON.stringify(unreadCounts));
+
+    const char = characters.find(c => c.id === charId);
+    document.getElementById("chat-name").innerText = char.name;
+    document.getElementById("chat-status").innerText = "online";
+    document.getElementById("test-bar").classList.add("hidden");
+    document.getElementById("chat-avatar").innerHTML = renderAvatarHtml(char.avatar);
+
+    renderMessages();
+    showScreen("chat-screen");
+  }
+
+  function closeChat() {
+    activeCharId = null;
+    renderContacts();
+    showScreen("home-screen");
+  }
+
+  function openTestMenu() {
+    document.getElementById("test-bar").classList.toggle("hidden");
+  }
+
+  function renderMessages() {
+    const container = document.getElementById("messages-container");
+    container.innerHTML = "";
+    const history = chatsData[activeCharId] || [];
+
+    history.forEach(msg => {
+      const bubble = document.createElement("div");
+      bubble.className = `msg-bubble ${msg.sender === "user" ? "msg-out" : "msg-in"}`;
+      const tagHtml = msg.tag ? `<div class="msg-tag">${msg.tag}</div>` : "";
+      bubble.innerHTML = `
+        ${tagHtml}
+        <div>${msg.text}</div>
+        <div class="msg-meta">${msg.time} ${msg.sender === "user" ? "✓✓" : ""}</div>
+      `;
+      container.appendChild(bubble);
+    });
+
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function addMessageToChat(charId, sender, text, tag = null, triggerNotif = false) {
+    if (!chatsData[charId]) chatsData[charId] = [];
+    chatsData[charId].push({
+      sender,
+      text,
+      tag,
+      time: getCurrentTimeStr()
+    });
+    localStorage.setItem("yume_v3_chats", JSON.stringify(chatsData));
+
+    if (activeCharId === charId) {
+      renderMessages();
+    } else {
+      if (sender === "char") {
+        unreadCounts[charId] = (unreadCounts[charId] || 0) + 1;
+        localStorage.setItem("yume_v3_unread", JSON.stringify(unreadCounts));
+      }
+      renderContacts();
+    }
+
+    if (sender === "char" && triggerNotif) {
+      const char = characters.find(c => c.id === charId);
+      if (char) showNotification(char, text);
+    }
+  }
+
+  async function handleSend() {
+    const input = document.getElementById("msg-input");
+    const text = input.value.trim();
+    if (!text || !activeCharId) return;
+
+    input.value = "";
+    addMessageToChat(activeCharId, "user", text);
+
+    const char = characters.find(c => c.id === activeCharId);
+
+    if (settings.mode === "offline" || !settings.apiKey) {
+      document.getElementById("chat-status").innerText = "digitando...";
+      setTimeout(() => {
+        const list = char.offlineReplies || ["Oi amor!"];
+        const randomReply = list[Math.floor(Math.random() * list.length)];
+        addMessageToChat(char.id, "char", randomReply, null, false);
+        if (activeCharId === char.id) {
+          document.getElementById("chat-status").innerText = "online";
+        }
+      }, 900);
+    } else {
+      await askAI(char.id, null);
+    }
+  }
+
+  async function askAI(charId, eventPrompt) {
+    const char = characters.find(c => c.id === charId);
+    if (activeCharId === charId) {
+      document.getElementById("chat-status").innerText = "digitando...";
+    }
+
+    const history = (chatsData[charId] || []).slice(-12);
+    const contents = history.map(m => ({
+      role: m.sender === "user" ? "user" : "model",
+      parts: [{ text: m.text }]
+    }));
+
+    if (eventPrompt) {
+      contents.push({
+        role: "user",
+        parts: [{ text: `[EVENTO DO CELULAR - ${getCurrentTimeStr()}]: ${eventPrompt}` }]
+      });
+    }
+
+    const systemPrompt = `
+Você está conversando pelo WhatsApp com ${settings.userName}.
+Personalidade: ${char.personality}
+Regras: Escreva mensagens curtas e naturais de WhatsApp, sem *asteriscos*. Separe balões seguidos com ||.
+`;
+
+    try {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${settings.apiKey}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: systemPrompt }] },
+          contents: contents,
+          generationConfig: { temperature: 0.9 }
+        })
+      });
+
+      const data = await response.json();
+      if (data.error) throw new Error(data.error.message);
+
+      const reply = data.candidates[0].content.parts[0].text.trim();
+      const parts = reply.split("||").map(p => p.trim()).filter(Boolean);
+
+      for (let i = 0; i < parts.length; i++) {
+        await new Promise(r => setTimeout(r, i === 0 ? 400 : 1000));
+        addMessageToChat(charId, "char", parts[i], null, activeCharId !== charId);
+      }
+    } catch (err) {
+      addMessageToChat(charId, "char", `(Erro na API: ${err.message})`);
+    } finally {
+      if (activeCharId === charId) {
+        document.getElementById("chat-status").innerText = "online";
+      }
+    }
+  }
+
+  // =========================================================================
+  // MONITOR DE BATERIA E EVENTOS DO CELULAR
+  // =========================================================================
+  function initBatteryMonitor() {
+    if ("getBattery" in navigator) {
+      navigator.getBattery().then(battery => {
+        updateBatteryUI(battery);
+
+        battery.addEventListener("levelchange", () => {
+          updateBatteryUI(battery);
+          if (battery.level <= 0.20 && !battery.charging) {
+            characters.forEach(c => {
+              if (c.triggers && c.triggers.battery_low) {
+                fireTrigger(c.id, "battery_low", "🔋 Bateria Fraca", false);
+              }
+            });
+          }
+        });
+
+        battery.addEventListener("chargingchange", () => {
+          updateBatteryUI(battery);
+          if (battery.charging) {
+            characters.forEach(c => {
+              if (c.triggers && c.triggers.charging) {
+                fireTrigger(c.id, "charging", "⚡ Conectou Carregador", false);
+              }
+            });
+          }
+        });
+      });
+    } else {
+      document.getElementById("battery-indicator").innerText = "🔋 N/D";
+    }
+  }
+
+  function updateBatteryUI(battery) {
+    const pct = Math.round(battery.level * 100);
+    const icon = battery.charging ? "⚡" : "🔋";
+    document.getElementById("battery-indicator").innerText = `${icon} ${pct}%`;
+  }
+
+  function fireTrigger(charId, triggerKey, label, forceIgnoreCooldown) {
+    const char = characters.find(c => c.id === charId);
+    if (!char || !char.triggers || !char.triggers[triggerKey]) {
+      if (forceIgnoreCooldown) alert("Você ainda não configurou uma mensagem para esse gatilho! Clique em '✏️ Perfil' no topo.");
+      return;
+    }
+
+    const cooldownKey = `cooldown_${charId}_${triggerKey}`;
+    const lastFired = Number(localStorage.getItem(cooldownKey) || 0);
+    const now = Date.now();
+
+    if (!forceIgnoreCooldown && (now - lastFired < 15 * 60 * 1000)) {
+      return;
+    }
+
+    localStorage.setItem(cooldownKey, String(now));
+    addMessageToChat(charId, "char", char.triggers[triggerKey], label, true);
+  }
+
+  // =========================================================================
+  // MONITOR DE HORÁRIOS ESPECÍFICOS
+  // =========================================================================
+  function startClockChecker() {
+    checkSchedules();
+    setInterval(checkSchedules, 25000);
+  }
+
+  function checkSchedules() {
+    const nowTime = getCurrentTimeStr();
+    const today = getTodayDateStr();
+    const log = JSON.parse(localStorage.getItem("yume_v3_sched_log") || "{}");
+
+    characters.forEach(char => {
+      (char.schedules || []).forEach((sched, idx) => {
+        const key = `${today}_${char.id}_${sched.time}_${idx}`;
+        if (nowTime >= sched.time && !log[key]) {
+          if (isWithinMinutes(sched.time, nowTime, 30)) {
+            log[key] = true;
+            localStorage.setItem("yume_v3_sched_log", JSON.stringify(log));
+            addMessageToChat(char.id, "char", sched.text, `⏰ ${sched.time}`, true);
+          }
+        }
+      });
+    });
+  }
+
+  function isWithinMinutes(targetHHMM, currentHHMM, maxDiff) {
+    const [th, tm] = targetHHMM.split(":").map(Number);
+    const [ch, cm] = currentHHMM.split(":").map(Number);
+    const diff = (ch * 60 + cm) - (th * 60 + tm);
+    return diff >= 0 && diff <= maxDiff;
+  }
+
+  function testRandomSchedule() {
+    const char = characters.find(c => c.id === activeCharId);
+    if (!char || !char.schedules || !char.schedules.length) {
+      return alert("Nenhum horário cadastrado! Clique em '✏️ Perfil' para adicionar.");
+    }
+    const sched = char.schedules[Math.floor(Math.random() * char.schedules.length)];
+    addMessageToChat(char.id, "char", sched.text, `⏰ Simulação (${sched.time})`, true);
+  }
+</script>
+</body>
+</html>
